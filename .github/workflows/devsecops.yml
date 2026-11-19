@@ -178,7 +178,7 @@ jobs:
         run: ./mvnw -B -ntp -DskipTests package
 
       - name: Build image from docker file
-        run: docker build --tag {{ inputs.app-name }}:${{github.sha}} .
+        run: docker build --tag ${{ inputs.app-name }}:${{github.sha}} .
 
       - name: Create report directory
         run: mkdir -p reports
