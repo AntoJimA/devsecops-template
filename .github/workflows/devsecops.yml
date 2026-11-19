@@ -9,6 +9,11 @@ on:
         type: string
         default: "25"
 
+      app-name:
+        description: "Nombre de la aplicación"
+        required: true
+        type: string
+
 jobs:
   verify-template:
     name: Verify template invocation
@@ -21,7 +26,7 @@ jobs:
           echo "Java solicitada: ${{ inputs.java-version }}"
 
   build-and-test:
-    name: Compile and test WebGoat
+    name: Compile and test 
     runs-on: ubuntu-latest
 
     steps:
@@ -102,7 +107,7 @@ jobs:
       - name: Scan dependencies
         uses: dependency-check/Dependency-Check_Action@main
         with:
-          project: WebGoat
+          project: {{ inputs.app-name }}
           path: .
           format: HTML
           out: reports/dependency-check
@@ -147,6 +152,16 @@ jobs:
   build-and-scan-image:
     name: Build and scan Docker image
     runs-on: ubuntu-latest
+    needs: 
+      - build-and-test
+      - sast-semgrep
+      - secret-scan
+      - sca-dependency-check
+      - iac-kics
+
+    permissions: 
+      contents: read
+      packages: write
 
     steps:
       - name: Descarga de repositorio
@@ -159,11 +174,11 @@ jobs:
           java-version: ${{inputs.java-version}}
           cache: maven
 
-      - name: Package WebGoat for Docker
+      - name: Package for Docker
         run: ./mvnw -B -ntp -DskipTests package
 
       - name: Build image from docker file
-        run: docker build --tag webgoat:${{github.sha}} .
+        run: docker build --tag {{ inputs.app-name }}:${{github.sha}} .
 
       - name: Create report directory
         run: mkdir -p reports
@@ -180,7 +195,7 @@ jobs:
             --severity HIGH,CRITICAL \
             --ignore-unfixed \
             --scanners vuln \
-            webgoat:${{ github.sha }}
+            {{ app-image }}:${{ github.sha }}
 
       - name: Publish Trivy report
         uses: actions/upload-artifact@v7
@@ -188,6 +203,22 @@ jobs:
           name: trivy-image-report
           path: reports/trivy-image.json
           if-no-files-found: error
+
+      - name: Log to GitHub container Registry
+        uses: docker/login-action@v3
+        with: 
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Publish image
+        env: 
+          IMAGE: ghcr.io/antojima/${{ inputs.app-name }}:${{ github.sha }}
+        run: |
+          docker tag ${{ inputs.app-name }}:${{ github.sha }} "$IMAGE"
+          docker push "$IMAGE"
+
+
 
 
 
