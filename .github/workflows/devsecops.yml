@@ -195,7 +195,7 @@ jobs:
             --severity HIGH,CRITICAL \
             --ignore-unfixed \
             --scanners vuln \
-            {{ app-image }}:${{ github.sha }}
+            ${{ inputs.app-name }}:${{ github.sha }}
 
       - name: Publish Trivy report
         uses: actions/upload-artifact@v7
