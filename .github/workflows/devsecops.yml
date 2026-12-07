@@ -252,7 +252,7 @@ jobs:
 
   update-gitops:
     name: Update image in GitOps repository
-    needs: devsecops
+    needs: build-and-scan-image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
