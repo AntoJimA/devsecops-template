@@ -198,18 +198,22 @@ jobs:
         run: mkdir -p reports
 
       - name: Scan image with Trivy
+        env:
+          IMAGE: ${{ inputs.app-name }}:${{ github.sha }}
         run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            ghcr.io/aquasecurity/trivy:0.69.3@sha256:7228e304ae0f610a1fad937baa463598cadac0c2ac4027cc68f3a8b997115689 \
-            image \
-            --format json \
-            --output /workspace/reports/trivy-image-${arch}.json \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --scanners vuln \
-            ${{ inputs.app-name }}:${{ github.sha }}-${arch}
+          for arch in amd64 arm64; do
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$GITHUB_WORKSPACE:/workspace" \
+              ghcr.io/aquasecurity/trivy:0.69.3@sha256:7228e304ae0f610a1fad937baa463598cadac0c2ac4027cc68f3a8b997115689 \
+              image \
+              --format json \
+              --output "/workspace/reports/trivy-image-${arch}.json" \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --scanners vuln \
+              "${IMAGE}-${arch}"
+          done
 
       - name: Publish Trivy report
         uses: actions/upload-artifact@v7
