@@ -177,7 +177,7 @@ jobs:
       - name: Package for Docker
         run: ./mvnw -B -ntp -DskipTests package
 
-            - name: Set up QEMU
+      - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
